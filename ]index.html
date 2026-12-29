@@ -1,0 +1,271 @@
+
+```html
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#123b5d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Call Receive Report">
+  <title>Daily Call Receive Report</title>
+  <style>
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    body{margin:0;background:#f2f5f8;font-family:system-ui,-apple-system,Arial,sans-serif;color:#17212b;padding-bottom:env(safe-area-inset-bottom)}
+    .wrap{max-width:480px;margin:auto;padding:16px}
+    .head{background:linear-gradient(135deg,#123b5d,#1d5685);color:#fff;padding:20px;border-radius:18px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+    .head h1{margin:0 0 4px;font-size:21px;letter-spacing:.3px}
+    .head p{margin:0;opacity:.85;font-size:13px}
+    .install-btn{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.15);color:#fff;padding:9px 12px;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer;display:none;white-space:nowrap}
+    .card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 4px 16px rgba(20,43,64,.08)}
+    .date{width:100%;padding:12px;border:1px solid #d4dce4;border-radius:10px;font-size:16px;margin:8px 0 14px;background:#fff}
+    .item{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #edf0f3;gap:10px}
+    .item label{font-weight:600;flex:1}
+    .stepper{display:flex;align-items:center;gap:6px}
+    .step{width:36px;height:38px;border:1px solid #ccd5df;background:#f7f9fb;border-radius:9px;font-size:19px;font-weight:700;color:#123b5d;cursor:pointer}
+    .step:active{transform:scale(.96)}
+    .item input{width:76px;padding:9px 6px;border:1px solid #ccd5df;border-radius:9px;font-size:17px;text-align:center;font-weight:600}
+    .total{display:flex;justify-content:space-between;align-items:center;padding:16px 0;font-weight:700;font-size:19px}
+    .total strong{font-size:28px;color:#087a50}
+    .btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:700;margin-top:10px;background:#087a50;color:#fff;cursor:pointer}
+    .btn:active{opacity:.92}
+    .secondary{background:#123b5d}
+    .outline{background:#fff;color:#123b5d;border:1.5px solid #123b5d}
+    .hint{font-size:12px;color:#63717e;line-height:1.5;margin-top:14px}
+    .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:#17212b;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:99}
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="head">
+      <div>
+        <h1>DAILY CALL RECEIVE REPORT</h1>
+        <p>Incoming Calls Summary</p>
+      </div>
+      <button class="install-btn" id="installBtn" type="button">Install App</button>
+    </header>
+
+    <section class="card">
+      <label for="date"><b>Report Date</b></label>
+      <input class="date" id="date" type="date">
+
+      <div id="fields"></div>
+
+      <div class="total">
+        <span>Total Received Calls</span>
+        <strong id="total">0</strong>
+      </div>
+
+      <button class="btn" id="share" type="button">WhatsApp Group में रिपोर्ट शेयर करें</button>
+      <button class="btn outline" id="copy" type="button">रिपोर्ट कॉपी करें</button>
+      <button class="btn secondary" id="reset" type="button">आज के आंकड़े रीसेट करें</button>
+
+      <p class="hint">
+        Share दबाने पर WhatsApp खुलेगा; वहाँ “Call Centre” ग्रुप चुनें। आंकड़े इसी डिवाइस में ऑफ़लाइन सेव रहते हैं।
+      </p>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const names = ['Muzaffarpur', 'Patna', 'Bhagalpur', 'Lucknow', 'Ranchi', 'Enquiry'];
+    const dateEl = document.getElementById('date');
+    const fieldsEl = document.getElementById('fields');
+    const totalEl = document.getElementById('total');
+    const toastEl = document.getElementById('toast');
+
+    const today = new Date();
+    dateEl.value = [
+      today.getFullYear(),
+      String(today.getMonth() + 1).padStart(2, '0'),
+      String(today.getDate()).padStart(2, '0')
+    ].join('-');
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2000);
+    }
+
+    names.forEach((n, i) => {
+      const row = document.createElement('div');
+      row.className = 'item';
+
+      const lbl = document.createElement('label');
+      lbl.htmlFor = 'v' + i;
+      lbl.textContent = n;
+
+      const stepper = document.createElement('div');
+      stepper.className = 'stepper';
+
+      const minus = document.createElement('button');
+      minus.type = 'button';
+      minus.className = 'step';
+      minus.textContent = '−';
+
+      const inp = document.createElement('input');
+      inp.type = 'number';
+      inp.min = '0';
+      inp.step = '1';
+      inp.inputMode = 'numeric';
+      inp.value = '0';
+      inp.id = 'v' + i;
+
+      const plus = document.createElement('button');
+      plus.type = 'button';
+      plus.className = 'step';
+      plus.textContent = '+';
+
+      minus.addEventListener('click', () => {
+        inp.value = Math.max(0, (Number(inp.value) || 0) - 1);
+        update();
+      });
+      plus.addEventListener('click', () => {
+        inp.value = Math.max(0, (Number(inp.value) || 0) + 1);
+        update();
+      });
+      inp.addEventListener('input', update);
+
+      stepper.append(minus, inp, plus);
+      row.append(lbl, stepper);
+      fieldsEl.append(row);
+    });
+
+    function key() { return 'call-receive-report-' + dateEl.value; }
+
+    function calcTotal() {
+      let sum = 0;
+      names.forEach((_, i) => {
+        const el = document.getElementById('v' + i);
+        sum += Math.max(0, Math.floor(Number(el.value) || 0));
+      });
+      totalEl.textContent = sum;
+      return sum;
+    }
+
+    function save() {
+      const o = {};
+      names.forEach((_, i) => { o[i] = document.getElementById('v' + i).value; });
+      try { localStorage.setItem(key(), JSON.stringify(o)); } catch (e) {}
+    }
+
+    function load() {
+      let o = {};
+      try { o = JSON.parse(localStorage.getItem(key()) || '{}') || {}; } catch (e) {}
+      names.forEach((_, i) => {
+        document.getElementById('v' + i).value = o[i] ?? '0';
+      });
+      calcTotal();
+    }
+
+    function update() {
+      calcTotal();
+      save();
+    }
+
+    function buildMessage() {
+      let sum = 0;
+      const lines = names.map((n, i) => {
+        const v = Math.max(0, Math.floor(Number(document.getElementById('v' + i).value) || 0));
+        sum += v;
+        return '📥 ' + n + ': ' + v;
+      });
+      const [y, m, d] = dateEl.value.split('-');
+      return (
+        '📊 *DAILY CALL RECEIVE REPORT*\n' +
+        '📅 Date: ' + d + '-' + m + '-' + y + '\n\n' +
+        lines.join('\n') + '\n\n' +
+        '☎️ *Total Received Calls: ' + sum + '*\n\n' +
+        '*Incoming Calls Summary*'
+      );
+    }
+
+    dateEl.addEventListener('change', load);
+
+    document.getElementById('share').addEventListener('click', async () => {
+      const msg = buildMessage();
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: 'Daily Call Receive Report', text: msg });
+          return;
+        } catch (e) {
+          if (e && e.name === 'AbortError') return;
+        }
+      }
+      window.location.href = 'https://wa.me/?text=' + encodeURIComponent(msg);
+    });
+
+    document.getElementById('copy').addEventListener('click', async () => {
+      const msg = buildMessage();
+      try {
+        await navigator.clipboard.writeText(msg);
+        showToast('रिपोर्ट कॉपी हो गई');
+      } catch (e) {
+        showToast('कॉपी नहीं हो सका');
+      }
+    });
+
+    document.getElementById('reset').addEventListener('click', () => {
+      if (confirm('आज के सभी आंकड़े 0 करने हैं?')) {
+        names.forEach((_, i) => { document.getElementById('v' + i).value = '0'; });
+        update();
+        showToast('आंकड़े रीसेट हो गए');
+      }
+    });
+
+    load();
+
+    const iconSvg = encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#123b5d"/><text x="96" y="122" font-size="86" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif">📥</text></svg>'
+    );
+    const manifest = {
+      name: 'Daily Call Receive Report',
+      short_name: 'Receive Report',
+      start_url: './',
+      display: 'standalone',
+      background_color: '#f2f5f8',
+      theme_color: '#123b5d',
+      icons: [{ src: 'data:image/svg+xml,' + iconSvg, sizes: '192x192', type: 'image/svg+xml' }]
+    };
+    const mLink = document.createElement('link');
+    mLink.rel = 'manifest';
+    mLink.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' }));
+    document.head.appendChild(mLink);
+
+    let deferredPrompt = null;
+    const installBtn = document.getElementById('installBtn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = 'inline-block';
+    });
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.style.display = 'none';
+    });
+
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      const swCode = `
+        const CACHE = 'call-receive-report-v1';
+        self.addEventListener('install', e => {
+          e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./'])));
+          self.skipWaiting();
+        });
+        self.addEventListener('fetch', e => {
+          e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
+        });
+      `;
+      const swUrl = URL.createObjectURL(new Blob([swCode], { type: 'text/javascript' }));
+      navigator.serviceWorker.register(swUrl).catch(() => {});
+    }
+  </script>
+</body>
+</html>
+```
